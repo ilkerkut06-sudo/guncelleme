@@ -20,6 +20,7 @@ from collections import deque
 import requests
 import base64
 import re
+import socketio
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
