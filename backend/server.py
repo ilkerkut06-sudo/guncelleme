@@ -679,15 +679,16 @@ async def get_camera_stream(camera_id: str):
     if camera_id not in active_cameras:
         raise HTTPException(status_code=404, detail="Camera not active")
     
-    def generate():
+    async def generate():
+        last_frame = None
         while camera_id in active_cameras:
             frame = active_cameras[camera_id].get("latest_frame")
-            if frame:
+            if frame and frame != last_frame:
+                last_frame = frame
                 yield (b'--frame\r\n'
                        b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
-            else:
-                import time
-                time.sleep(0.1)
+            # Small async sleep to prevent blocking
+            await asyncio.sleep(0.033)  # ~30 FPS max
     
     return StreamingResponse(generate(), media_type="multipart/x-mixed-replace; boundary=frame")
 
