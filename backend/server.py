@@ -70,6 +70,15 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 api_router = APIRouter(prefix="/api")
 
+# Create Socket.IO server for WebRTC-like streaming
+sio = socketio.AsyncServer(
+    async_mode='asgi',
+    cors_allowed_origins='*',
+    logger=False,
+    engineio_logger=False
+)
+socket_app = socketio.ASGIApp(sio, app)
+
 # ==================== MODELS ====================
 
 class Site(BaseModel):
