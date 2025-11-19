@@ -762,6 +762,15 @@ async def process_camera_stream(camera_id: str, camera_data: Dict[str, Any]):
 async def root():
     return {"message": "Evo Teknoloji Plaka Tanıma Sistemi API"}
 
+@api_router.get("/socketio/status")
+async def socketio_status():
+    """Check Socket.IO status"""
+    return {
+        "socketio_active": True,
+        "active_webrtc_cameras": len(webrtc_active_cameras),
+        "camera_ids": list(webrtc_active_cameras.keys())
+    }
+
 # Sites
 @api_router.post("/sites", response_model=Site)
 async def create_site(site: SiteCreate):
