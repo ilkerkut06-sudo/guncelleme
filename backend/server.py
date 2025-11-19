@@ -484,8 +484,8 @@ async def process_camera_stream(camera_id: str, camera_data: Dict[str, Any]):
                 cv2.putText(stream_frame, plate_text, (bbox_scaled[0], bbox_scaled[1] - 5),
                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, color_map[status], 2)
                 
-                # Save detection
-                _, buffer = cv2.imencode('.jpg', frame)
+                # Save detection (use detection frame for higher quality storage)
+                _, buffer = cv2.imencode('.jpg', detection_frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
                 img_base64 = base64.b64encode(buffer).decode('utf-8')
                 
                 detection = Detection(
