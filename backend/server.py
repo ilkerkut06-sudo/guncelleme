@@ -465,12 +465,24 @@ async def process_camera_stream(camera_id: str, camera_data: Dict[str, Any]):
                         "apartment": f"{plate_record['block_name']} - {plate_record['apartment_number']}"
                     }
                 
-                # Draw detection on frame
+                # Draw detection on both frames (scale bbox for stream_frame)
                 bbox = detection_result["bbox"]
                 color_map = {"allowed": (0, 255, 0), "blocked": (0, 0, 255), "unknown": (0, 255, 255)}
-                cv2.rectangle(frame, (bbox[0], bbox[1]), (bbox[2], bbox[3]), color_map[status], 3)
-                cv2.putText(frame, plate_text, (bbox[0], bbox[1] - 10),
+                
+                # Draw on detection frame (full size)
+                cv2.rectangle(detection_frame, (bbox[0], bbox[1]), (bbox[2], bbox[3]), color_map[status], 3)
+                cv2.putText(detection_frame, plate_text, (bbox[0], bbox[1] - 10),
                            cv2.FONT_HERSHEY_SIMPLEX, 0.9, color_map[status], 2)
+                
+                # Draw on stream frame (scaled)
+                scale_x = 480 / 640
+                scale_y = 360 / 480
+                bbox_scaled = [int(bbox[0] * scale_x), int(bbox[1] * scale_y), 
+                              int(bbox[2] * scale_x), int(bbox[3] * scale_y)]
+                cv2.rectangle(stream_frame, (bbox_scaled[0], bbox_scaled[1]), 
+                            (bbox_scaled[2], bbox_scaled[3]), color_map[status], 2)
+                cv2.putText(stream_frame, plate_text, (bbox_scaled[0], bbox_scaled[1] - 5),
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.6, color_map[status], 2)
                 
                 # Save detection
                 _, buffer = cv2.imencode('.jpg', frame)
