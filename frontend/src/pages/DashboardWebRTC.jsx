@@ -23,6 +23,14 @@ const DashboardWebRTC = () => {
   const [recentDetections, setRecentDetections] = useState([]);
   const [cameras, setCameras] = useState([]);
 
+  // Check dashboard mode preference on mount
+  useEffect(() => {
+    const savedMode = localStorage.getItem('dashboardMode');
+    if (savedMode === 'classic') {
+      navigate('/', { replace: true });
+    }
+  }, [navigate]);
+
   const fetchStats = useCallback(async () => {
     try {
       const response = await axios.get(`${API}/detections/stats`);
