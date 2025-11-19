@@ -75,6 +75,9 @@ const CameraBox = ({ camera, position }) => {
             src={`${API}/cameras/${camera.id}/stream`}
             alt={camera.name}
             className="w-full h-full object-cover"
+            loading="eager"
+            decoding="async"
+            style={{ imageRendering: 'auto' }}
             onError={(e) => {
               e.target.style.display = "none";
               setStatus("stopped");
