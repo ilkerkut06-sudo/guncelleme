@@ -12,40 +12,61 @@ const CameraBoxWebRTC = ({ camera, position, socket }) => {
   const [status, setStatus] = useState("stopped");
   const [frameData, setFrameData] = useState(null);
   const imgRef = useRef(null);
+  const cameraStartedRef = useRef(false);
 
+  // Handle incoming frames
   useEffect(() => {
-    if (!socket) return;
+    if (!socket || !camera) return;
 
     const handleFrame = (data) => {
-      console.log('📸 Frame received for camera:', data.camera_id);
       if (data.camera_id === camera.id) {
-        setFrameData(`data:image/jpeg;base64,${data.frame}`);
+        console.log('📸 Frame received, size:', data.frame?.length);
+        const base64Image = `data:image/jpeg;base64,${data.frame}`;
+        setFrameData(base64Image);
         setStatus("monitoring");
       }
     };
 
     const handleCameraStarted = (data) => {
-      console.log('🎥 Camera started:', data.camera_id);
       if (data.camera_id === camera.id) {
+        console.log('🎥 Camera started successfully:', camera.id);
         setIsActive(true);
         toast.success(`${camera.name} başlatıldı (WebRTC)`);
       }
     };
 
+    const handleError = (data) => {
+      console.error('❌ Camera error:', data);
+      toast.error(data.message || 'Kamera hatası');
+    };
+
     socket.on('camera_frame', handleFrame);
     socket.on('camera_started', handleCameraStarted);
+    socket.on('error', handleError);
 
     return () => {
       socket.off('camera_frame', handleFrame);
       socket.off('camera_started', handleCameraStarted);
+      socket.off('error', handleError);
     };
-  }, [socket, camera.id, camera.name]);
+  }, [socket, camera]);
+
+  // Auto-start camera once
+  useEffect(() => {
+    if (camera && socket && socket.connected && !cameraStartedRef.current) {
+      console.log('🚀 Auto-starting camera:', camera.id, camera.name);
+      cameraStartedRef.current = true;
+      socket.emit('start_webrtc_camera', { camera_id: camera.id });
+      setIsActive(true);
+    }
+  }, [camera, socket]);
 
   const startCamera = () => {
     if (!socket || isActive) return;
-    console.log('🚀 Starting camera:', camera.id, camera.name);
+    console.log('🚀 Manual start camera:', camera.id, camera.name);
     socket.emit('start_webrtc_camera', { camera_id: camera.id });
     setIsActive(true);
+    cameraStartedRef.current = true;
   };
 
   const stopCamera = () => {
@@ -54,14 +75,9 @@ const CameraBoxWebRTC = ({ camera, position, socket }) => {
     setIsActive(false);
     setStatus("stopped");
     setFrameData(null);
+    cameraStartedRef.current = false;
     toast.info(`${camera.name} durduruldu`);
   };
-
-  useEffect(() => {
-    if (camera && socket) {
-      startCamera();
-    }
-  }, [camera, socket]);
 
   const toggleCamera = () => {
     if (isActive) {
