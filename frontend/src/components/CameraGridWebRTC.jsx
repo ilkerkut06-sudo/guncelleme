@@ -17,6 +17,7 @@ const CameraBoxWebRTC = ({ camera, position, socket }) => {
     if (!socket) return;
 
     const handleFrame = (data) => {
+      console.log('📸 Frame received for camera:', data.camera_id);
       if (data.camera_id === camera.id) {
         setFrameData(`data:image/jpeg;base64,${data.frame}`);
         setStatus("monitoring");
@@ -24,6 +25,7 @@ const CameraBoxWebRTC = ({ camera, position, socket }) => {
     };
 
     const handleCameraStarted = (data) => {
+      console.log('🎥 Camera started:', data.camera_id);
       if (data.camera_id === camera.id) {
         setIsActive(true);
         toast.success(`${camera.name} başlatıldı (WebRTC)`);
