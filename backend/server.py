@@ -418,14 +418,20 @@ async def process_camera_stream(camera_id: str, camera_data: Dict[str, Any]):
                 cv2.putText(frame, f"URL: {camera_url}", (10, 90),
                            cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200, 200, 200), 1)
             
-            # Resize frame if needed
+            # Resize frame for processing (smaller = faster)
             if frame is not None and frame.shape[0] > 0:
-                frame = cv2.resize(frame, (640, 480))
+                # Keep original for detection, create smaller version for streaming
+                detection_frame = cv2.resize(frame, (640, 480))
+                # Stream frame is even smaller for bandwidth optimization
+                stream_frame = cv2.resize(frame, (480, 360))
+            else:
+                detection_frame = frame
+                stream_frame = frame
             
-            # Attempt plate detection (every 5th frame to save resources)
+            # Attempt plate detection (every 15th frame to reduce CPU load)
             detection_result = None
-            if frame_count % 5 == 0:
-                detection_result = await plate_engine.detect_plate(frame)
+            if frame_count % 15 == 0:
+                detection_result = await plate_engine.detect_plate(detection_frame)
             
             if detection_result:
                 plate_text = detection_result["plate"]
