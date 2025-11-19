@@ -51,7 +51,12 @@ const SettingsPage = () => {
   const handleSave = async () => {
     setLoading(true);
     try {
+      // Save backend settings
       await axios.put(`${API}/settings`, settings);
+      
+      // Save dashboard mode to localStorage
+      localStorage.setItem('dashboardMode', dashboardMode);
+      
       toast.success("Ayarlar kaydedildi");
     } catch (error) {
       toast.error("Ayarlar kaydedilemedi");
