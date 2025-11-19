@@ -510,8 +510,9 @@ async def process_camera_stream(camera_id: str, camera_data: Dict[str, Any]):
                     except:
                         pass
             
-            # Store latest frame
-            _, buffer = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 50])
+            # Store latest frame (use stream_frame for bandwidth optimization)
+            # Lower quality for streaming = better performance
+            _, buffer = cv2.imencode('.jpg', stream_frame, [cv2.IMWRITE_JPEG_QUALITY, 20])
             active_cameras[camera_id]["latest_frame"] = buffer.tobytes()
             active_cameras[camera_id]["status"] = status if detection_result else "monitoring"
             
