@@ -103,7 +103,17 @@ const DashboardWebRTC = () => {
           </h1>
           <p className="text-zinc-400 mt-1">Plaka Tanıma İzleme Sistemi - Yüksek Performans</p>
         </div>
-        <SystemStats />
+        <div className="flex items-center gap-3">
+          <Button
+            onClick={() => navigate('/')}
+            variant="outline"
+            className="gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Klasik Moda Dön
+          </Button>
+          <SystemStats />
+        </div>
       </div>
 
       {/* Stats Cards */}
