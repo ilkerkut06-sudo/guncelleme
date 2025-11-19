@@ -149,23 +149,28 @@ const CameraGridWebRTC = ({ cameras }) => {
     });
 
     newSocket.on('connect', () => {
-      console.log('Socket.IO connected for WebRTC');
+      console.log('✅ Socket.IO connected!', newSocket.id);
       setConnected(true);
       toast.success('WebRTC bağlantısı kuruldu');
     });
 
-    newSocket.on('disconnect', () => {
-      console.log('Socket.IO disconnected');
+    newSocket.on('disconnect', (reason) => {
+      console.log('❌ Socket.IO disconnected:', reason);
       setConnected(false);
       toast.error('WebRTC bağlantısı kesildi');
     });
 
+    newSocket.on('connect_error', (error) => {
+      console.error('❌ Socket.IO connect error:', error);
+      toast.error('Bağlantı hatası: ' + error.message);
+    });
+
     newSocket.on('connection_status', (data) => {
-      console.log('Connection status:', data);
+      console.log('📡 Connection status:', data);
     });
 
     newSocket.on('error', (data) => {
-      console.error('Socket.IO error:', data);
+      console.error('❌ Socket.IO error:', data);
       toast.error(data.message);
     });
 
