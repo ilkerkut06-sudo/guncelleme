@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 import time
 
 # Backend URL from environment
-BACKEND_URL = "https://lprconnect.preview.emergentagent.com/api"
+BACKEND_URL = "https://kamera-logs.preview.emergentagent.com/api"
 
 class LPRSystemTester:
     def __init__(self):

@@ -6,7 +6,7 @@ Focused test for specific API issues found
 import requests
 import json
 
-BACKEND_URL = "https://lprconnect.preview.emergentagent.com/api"
+BACKEND_URL = "https://kamera-logs.preview.emergentagent.com/api"
 
 def test_missing_endpoints():
     """Test endpoints that were identified as missing"""

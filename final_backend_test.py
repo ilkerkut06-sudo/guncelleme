@@ -9,7 +9,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 
-BACKEND_URL = "https://lprconnect.preview.emergentagent.com/api"
+BACKEND_URL = "https://kamera-logs.preview.emergentagent.com/api"
 
 class FinalLPRTester:
     def __init__(self):
