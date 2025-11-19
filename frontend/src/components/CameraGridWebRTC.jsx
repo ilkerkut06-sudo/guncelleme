@@ -138,11 +138,14 @@ const CameraGridWebRTC = ({ cameras }) => {
   useEffect(() => {
     // Initialize Socket.IO connection
     const socketUrl = BACKEND_URL.replace('/api', '');
+    console.log('Connecting to Socket.IO:', socketUrl);
     const newSocket = io(socketUrl, {
-      transports: ['websocket', 'polling'],
+      path: '/socket.io/',
+      transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionDelay: 1000,
-      reconnectionAttempts: 5
+      reconnectionAttempts: 5,
+      timeout: 10000
     });
 
     newSocket.on('connect', () => {
