@@ -75,6 +75,50 @@ const SettingsPage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Settings */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Dashboard Mode */}
+          <Card className="p-6 bg-zinc-900 border-zinc-800">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-lg">
+                <Zap className="h-5 w-5 text-green-400" />
+              </div>
+              <h2 className="text-lg font-bold">Dashboard Modu</h2>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="dashboardMode">Görüntüleme Modu</Label>
+                <Select value={dashboardMode} onValueChange={setDashboardMode}>
+                  <SelectTrigger data-testid="dashboard-mode-select" className="bg-zinc-800 border-zinc-700">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                    <SelectItem value="classic">Klasik Mod (HTTP Streaming)</SelectItem>
+                    <SelectItem value="webrtc">WebRTC Mod (Yüksek Performans)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-zinc-500 mt-2">
+                  {dashboardMode === "classic" ? (
+                    "🔵 Klasik mod: Stabil ve güvenilir HTTP streaming"
+                  ) : (
+                    "🟢 WebRTC mod: Socket.IO ile daha hızlı ve akıcı görüntü"
+                  )}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const targetPath = dashboardMode === 'webrtc' ? '/dashboard-webrtc' : '/';
+                    navigate(targetPath);
+                  }}
+                  className="text-xs"
+                >
+                  {dashboardMode === 'webrtc' ? '→ WebRTC Dashboard\'a Git' : '→ Klasik Dashboard\'a Git'}
+                </Button>
+              </div>
+            </div>
+          </Card>
+
           {/* Detection Engine */}
           <Card className="p-6 bg-zinc-900 border-zinc-800">
             <div className="flex items-center gap-3 mb-4">
