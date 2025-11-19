@@ -43,6 +43,7 @@ const CameraBoxWebRTC = ({ camera, position, socket }) => {
 
   const startCamera = () => {
     if (!socket || isActive) return;
+    console.log('🚀 Starting camera:', camera.id, camera.name);
     socket.emit('start_webrtc_camera', { camera_id: camera.id });
     setIsActive(true);
   };
