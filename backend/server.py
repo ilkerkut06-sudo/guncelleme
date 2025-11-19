@@ -401,6 +401,7 @@ async def start_webrtc_camera(sid, data):
             "type": camera["type"],
             "url": camera["url"],
             "fps": camera.get("fps", 15),
+            "door_id": camera.get("door_id"),
             "clients": set([sid]),
             "task": None
         }
