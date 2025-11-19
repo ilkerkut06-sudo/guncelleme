@@ -101,13 +101,23 @@ const CameraBoxWebRTC = ({ camera, position, socket }) => {
       className={`camera-box bg-zinc-900 border-2 ${statusColors[status]} transition-all duration-300 overflow-hidden`}
     >
       <div className="aspect-video bg-zinc-950 relative flex items-center justify-center">
-        {isActive && frameData ? (
+        {frameData ? (
           <img
             ref={imgRef}
             src={frameData}
             alt={camera.name}
             className="w-full h-full object-cover"
+            onLoad={() => console.log('🖼️ Image loaded successfully')}
+            onError={(e) => {
+              console.error('❌ Image load error:', e);
+              console.log('Frame data length:', frameData?.length);
+            }}
           />
+        ) : isActive ? (
+          <div className="flex flex-col items-center gap-3">
+            <Camera className="h-12 w-12 text-zinc-700 animate-pulse" />
+            <p className="text-sm text-zinc-400">Görüntü bekleniyor...</p>
+          </div>
         ) : (
           <div className="flex flex-col items-center gap-3">
             <Camera className="h-12 w-12 text-zinc-700" />
