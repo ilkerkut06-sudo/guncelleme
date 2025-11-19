@@ -74,8 +74,8 @@ api_router = APIRouter(prefix="/api")
 sio = socketio.AsyncServer(
     async_mode='asgi',
     cors_allowed_origins='*',
-    logger=True,
-    engineio_logger=True
+    logger=False,
+    engineio_logger=False
 )
 
 # ==================== MODELS ====================
