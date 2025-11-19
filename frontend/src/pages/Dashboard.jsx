@@ -94,10 +94,24 @@ const Dashboard = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Ana Ekran</h1>
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            Ana Ekran
+            <span className="text-sm px-3 py-1 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
+              Klasik Mod
+            </span>
+          </h1>
           <p className="text-zinc-400 mt-1">Plaka Tanıma İzleme Sistemi</p>
         </div>
-        <SystemStats />
+        <div className="flex items-center gap-3">
+          <Button
+            onClick={() => navigate('/dashboard-webrtc')}
+            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 gap-2"
+          >
+            <Zap className="h-4 w-4" />
+            WebRTC Moduna Geç
+          </Button>
+          <SystemStats />
+        </div>
       </div>
 
       {/* Stats Cards */}
