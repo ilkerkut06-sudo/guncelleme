@@ -177,7 +177,7 @@ class PlateRecognitionEngine:
         self.yolo_model = None
         self.initialized = False
         self.last_detection_time = 0
-        self.detection_cooldown = 1.0  # 1 second between detections
+        self.detection_cooldown = 2.0  # 2 seconds between detections for better performance
     
     def initialize(self):
         """Initialize YOLOv8 model"""
