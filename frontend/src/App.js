@@ -24,6 +24,7 @@ function App() {
           <main className="flex-1 overflow-auto">
             <Routes>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/dashboard-webrtc" element={<DashboardWebRTC />} />
               <Route path="/sites" element={<SiteManagement />} />
               <Route path="/plates" element={<PlateManagement />} />
               <Route path="/cameras" element={<CameraManagement />} />
