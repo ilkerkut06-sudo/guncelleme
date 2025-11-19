@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Activity, Users, AlertTriangle, Car, Zap } from "lucide-react";
+import { Activity, Users, AlertTriangle, Car, Zap, ArrowLeft } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import CameraGridWebRTC from "@/components/CameraGridWebRTC";
 import DetectionLog from "@/components/DetectionLog";
 import RecentDetections from "@/components/RecentDetections";
