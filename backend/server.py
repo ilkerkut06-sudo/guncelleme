@@ -1065,4 +1065,9 @@ logger = logging.getLogger(__name__)
 # Log configuration
 logger.info("🔧 Logging sistemi yapılandırıldı")
 
-# Duplicate app definition removed
+# Mount Socket.IO to FastAPI app
+socket_app = socketio.ASGIApp(sio, app)
+
+# Export socket_app as the main app for uvicorn
+# This wraps FastAPI routes and Socket.IO together
+app = socket_app
