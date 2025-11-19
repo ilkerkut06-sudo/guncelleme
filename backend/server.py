@@ -364,6 +364,222 @@ class PlateRecognitionEngine:
 
 plate_engine = PlateRecognitionEngine()
 
+# ==================== SOCKET.IO FOR WEBRTC STREAMING ====================
+
+webrtc_active_cameras: Dict[str, Any] = {}
+socketio_clients: Dict[str, str] = {}  # sid -> camera_id mapping
+
+@sio.event
+async def connect(sid, environ):
+    logger.info(f"Socket.IO client connected: {sid}")
+    await sio.emit('connection_status', {'status': 'connected'}, room=sid)
+
+@sio.event
+async def disconnect(sid):
+    logger.info(f"Socket.IO client disconnected: {sid}")
+    if sid in socketio_clients:
+        del socketio_clients[sid]
+
+@sio.event
+async def start_webrtc_camera(sid, data):
+    """Start a camera stream via Socket.IO"""
+    camera_id = data.get('camera_id')
+    if not camera_id:
+        await sio.emit('error', {'message': 'Camera ID required'}, room=sid)
+        return
+    
+    socketio_clients[sid] = camera_id
+    
+    # Check if camera already streaming
+    if camera_id not in webrtc_active_cameras:
+        camera = await db.cameras.find_one({"id": camera_id}, {"_id": 0})
+        if not camera:
+            await sio.emit('error', {'message': 'Camera not found'}, room=sid)
+            return
+        
+        webrtc_active_cameras[camera_id] = {
+            "name": camera["name"],
+            "type": camera["type"],
+            "url": camera["url"],
+            "fps": camera.get("fps", 15),
+            "clients": set([sid]),
+            "task": None
+        }
+        
+        # Start processing task
+        task = asyncio.create_task(process_webrtc_camera(camera_id, camera))
+        webrtc_active_cameras[camera_id]["task"] = task
+    else:
+        webrtc_active_cameras[camera_id]["clients"].add(sid)
+    
+    await sio.emit('camera_started', {'camera_id': camera_id}, room=sid)
+
+@sio.event
+async def stop_webrtc_camera(sid, data):
+    """Stop a camera stream via Socket.IO"""
+    camera_id = data.get('camera_id')
+    if camera_id in webrtc_active_cameras:
+        if sid in webrtc_active_cameras[camera_id]["clients"]:
+            webrtc_active_cameras[camera_id]["clients"].remove(sid)
+        
+        # If no more clients, stop the camera
+        if len(webrtc_active_cameras[camera_id]["clients"]) == 0:
+            del webrtc_active_cameras[camera_id]
+    
+    if sid in socketio_clients:
+        del socketio_clients[sid]
+
+async def process_webrtc_camera(camera_id: str, camera_data: Dict[str, Any]):
+    """Process camera for WebRTC-style Socket.IO streaming"""
+    camera_url = camera_data["url"]
+    camera_type = camera_data["type"]
+    fps = camera_data.get("fps", 15)
+    
+    cap = None
+    frame_count = 0
+    is_demo_mode = False
+    
+    try:
+        if camera_type == "webcam":
+            try:
+                cam_index = int(camera_url)
+                cap = cv2.VideoCapture(cam_index)
+            except:
+                cap = cv2.VideoCapture(camera_url)
+        elif camera_type in ["rtsp", "http"]:
+            cap = cv2.VideoCapture(camera_url)
+        
+        if cap and cap.isOpened():
+            logger.info(f"WebRTC Camera {camera_id} connected")
+        else:
+            is_demo_mode = True
+            if cap:
+                cap.release()
+            cap = None
+    except Exception as e:
+        logger.error(f"WebRTC Camera {camera_id} error: {e}")
+        is_demo_mode = True
+        cap = None
+    
+    while camera_id in webrtc_active_cameras:
+        try:
+            # Read frame
+            if cap and cap.isOpened():
+                ret, frame = cap.read()
+                if not ret:
+                    is_demo_mode = True
+                    cap.release()
+                    cap = None
+            
+            # Demo mode fallback
+            if is_demo_mode or cap is None:
+                frame = np.zeros((480, 640, 3), dtype=np.uint8)
+                color = (
+                    hash(camera_id) % 100 + 50,
+                    (hash(camera_id) * 2) % 100 + 50,
+                    (hash(camera_id) * 3) % 100 + 50
+                )
+                frame[:] = color
+                cv2.putText(frame, f"DEMO - {camera_data['name']}", (10, 30),
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+            
+            # Resize for optimal streaming
+            frame = cv2.resize(frame, (640, 480))
+            
+            # Detect plates every 5th frame
+            detection_result = None
+            if frame_count % 5 == 0:
+                detection_result = await plate_engine.detect_plate(frame)
+            
+            if detection_result:
+                plate_text = detection_result["plate"]
+                confidence = detection_result["confidence"]
+                
+                # Check if plate is registered
+                plate_record = await db.plates.find_one({"plates": plate_text}, {"_id": 0})
+                
+                status = "unknown"
+                owner_info = None
+                
+                if plate_record:
+                    if plate_record["status"] == "blocked":
+                        status = "blocked"
+                    else:
+                        status = "allowed"
+                        # Trigger door opening
+                        door_info = await db.doors.find_one({"id": camera_data["door_id"]}, {"_id": 0})
+                        if door_info:
+                            try:
+                                requests.get(f"http://{door_info['ip']}{door_info['endpoint']}", timeout=2)
+                            except:
+                                pass
+                    
+                    owner_info = {
+                        "owner_name": plate_record["owner_name"],
+                        "apartment": f"{plate_record['block_name']} - {plate_record['apartment_number']}"
+                    }
+                
+                # Draw detection
+                bbox = detection_result["bbox"]
+                color_map = {"allowed": (0, 255, 0), "blocked": (0, 0, 255), "unknown": (0, 255, 255)}
+                cv2.rectangle(frame, (bbox[0], bbox[1]), (bbox[2], bbox[3]), color_map[status], 3)
+                cv2.putText(frame, plate_text, (bbox[0], bbox[1] - 10),
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.9, color_map[status], 2)
+                
+                # Save detection
+                _, buffer = cv2.imencode('.jpg', frame)
+                img_base64 = base64.b64encode(buffer).decode('utf-8')
+                
+                detection = Detection(
+                    camera_id=camera_id,
+                    plate=plate_text,
+                    status=status,
+                    confidence=confidence,
+                    image_base64=img_base64,
+                    owner_info=owner_info
+                )
+                
+                await db.detections.insert_one(detection.model_dump())
+                
+                # Broadcast detection to all WebSocket clients
+                for ws_client in websocket_clients:
+                    try:
+                        await ws_client.send_json({
+                            "type": "detection",
+                            "data": detection.model_dump()
+                        })
+                    except:
+                        pass
+            
+            # Encode frame as JPEG with high quality for WebRTC
+            _, buffer = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 60])
+            img_base64 = base64.b64encode(buffer).decode('utf-8')
+            
+            # Emit frame to all connected clients for this camera
+            if camera_id in webrtc_active_cameras:
+                for client_sid in list(webrtc_active_cameras[camera_id]["clients"]):
+                    try:
+                        await sio.emit('camera_frame', {
+                            'camera_id': camera_id,
+                            'frame': img_base64,
+                            'timestamp': datetime.now(timezone.utc).isoformat()
+                        }, room=client_sid)
+                    except Exception as e:
+                        logger.error(f"Error emitting to {client_sid}: {e}")
+                        webrtc_active_cameras[camera_id]["clients"].discard(client_sid)
+            
+            frame_count += 1
+            await asyncio.sleep(1.0 / fps)
+            
+        except Exception as e:
+            logger.error(f"WebRTC Camera {camera_id} processing error: {e}")
+            await asyncio.sleep(1)
+    
+    # Cleanup
+    if cap:
+        cap.release()
+    logger.info(f"WebRTC Camera {camera_id} stream stopped")
+
 # ==================== CAMERA PROCESSING ====================
 
 async def process_camera_stream(camera_id: str, camera_data: Dict[str, Any]):
