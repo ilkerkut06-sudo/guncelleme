@@ -2,6 +2,7 @@ import { useState } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Dashboard from "@/pages/Dashboard";
+import DashboardWebRTC from "@/pages/DashboardWebRTC";
 import SiteManagement from "@/pages/SiteManagement";
 import PlateManagement from "@/pages/PlateManagement";
 import CameraManagement from "@/pages/CameraManagement";
