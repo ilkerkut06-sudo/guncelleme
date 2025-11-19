@@ -12,12 +12,16 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const SettingsPage = () => {
+  const navigate = useNavigate();
   const [settings, setSettings] = useState({
     engine: "yolov8_tesseract",
     compute_mode: "auto",
     camera_size: "medium",
     detection_confidence: 0.5,
   });
+  const [dashboardMode, setDashboardMode] = useState(
+    localStorage.getItem('dashboardMode') || 'classic'
+  );
   const [systemStatus, setSystemStatus] = useState(null);
   const [loading, setLoading] = useState(false);
 
