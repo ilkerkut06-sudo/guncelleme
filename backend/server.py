@@ -433,6 +433,7 @@ async def process_webrtc_camera(camera_id: str, camera_data: Dict[str, Any]):
     camera_url = camera_data["url"]
     camera_type = camera_data["type"]
     fps = camera_data.get("fps", 15)
+    door_id = camera_data.get("door_id")
     
     cap = None
     frame_count = 0
