@@ -507,12 +507,13 @@ async def process_webrtc_camera(camera_id: str, camera_data: Dict[str, Any]):
                     else:
                         status = "allowed"
                         # Trigger door opening
-                        door_info = await db.doors.find_one({"id": camera_data["door_id"]}, {"_id": 0})
-                        if door_info:
-                            try:
-                                requests.get(f"http://{door_info['ip']}{door_info['endpoint']}", timeout=2)
-                            except:
-                                pass
+                        if door_id:
+                            door_info = await db.doors.find_one({"id": door_id}, {"_id": 0})
+                            if door_info:
+                                try:
+                                    requests.get(f"http://{door_info['ip']}{door_info['endpoint']}", timeout=2)
+                                except:
+                                    pass
                     
                     owner_info = {
                         "owner_name": plate_record["owner_name"],
